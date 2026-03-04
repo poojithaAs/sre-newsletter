@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 SRE Newsletter Draft Generator
-Generates newsletter drafts using Claude API based on rotating topics.
+Generates newsletter drafts using Google Gemini API based on rotating topics.
 Drafts are saved to /drafts/ for human review before publishing to LinkedIn.
 """
 
-import anthropic
+import google.generativeai as genai
 import json
 import os
 import sys
@@ -16,6 +16,8 @@ ROOT = Path(__file__).parent.parent
 TOPICS_FILE = ROOT / "topics.json"
 DRAFTS_DIR = ROOT / "drafts"
 PUBLISHED_DIR = ROOT / "published"
+
+MODEL = "gemini-1.5-pro"
 
 
 def load_topics() -> dict:
@@ -44,11 +46,16 @@ def pick_topic(topics: dict, override: str = None) -> dict:
     return min(rotation, key=lambda t: topic_counts[t["id"]])
 
 
-def research_recent_postmortems(client: anthropic.Anthropic, topic: dict) -> str:
-    """Ask Claude to surface recent postmortems related to the topic."""
+def call_gemini(model, prompt: str) -> str:
+    response = model.generate_content(prompt)
+    return response.text
+
+
+def research_recent_postmortems(model, topic: dict) -> str:
+    """Ask Gemini to surface recent postmortems related to the topic."""
     prompt = f"""You are an SRE researcher. Find and summarize 2-3 real, recent public postmortems or incident reports
 from major tech companies (Google, Meta, Amazon/AWS, Netflix, Microsoft, Cloudflare, Shopify, etc.)
-that relate to the topic of: **{topic['title']}** — specifically the angle: "{topic['angle']}"
+that relate to the topic of: {topic['title']} -- specifically the angle: "{topic['angle']}"
 
 Keywords to focus on: {', '.join(topic['keywords'])}
 
@@ -62,15 +69,10 @@ For each postmortem, provide:
 Prioritize incidents from the last 18 months if possible. Keep each summary under 150 words.
 Output as structured text, not JSON."""
 
-    message = client.messages.create(
-        model="claude-opus-4-6",
-        max_tokens=1500,
-        messages=[{"role": "user", "content": prompt}]
-    )
-    return message.content[0].text
+    return call_gemini(model, prompt)
 
 
-def generate_newsletter(client: anthropic.Anthropic, topic: dict, postmortems: str, issue_number: int) -> str:
+def generate_newsletter(model, topic: dict, postmortems: str, issue_number: int) -> str:
     """Generate a full newsletter draft in simple, accessible SRE style."""
 
     style_guide = """
@@ -89,10 +91,10 @@ WRITING STYLE - follow this exactly:
 - Do NOT use markdown headers with # - use bold text instead
 """
 
-    prompt = f"""You are writing Issue #{issue_number} of "SRE Realities" — a LinkedIn newsletter for SREs, DevOps engineers,
+    prompt = f"""You are writing Issue #{issue_number} of "SRE Realities" -- a LinkedIn newsletter for SREs, DevOps engineers,
 and platform engineers. The audience ranges from junior SREs to staff engineers.
 
-Topic this issue: **{topic['title']}**
+Topic this issue: {topic['title']}
 Angle: {topic['angle']}
 
 Here are real postmortems to draw from:
@@ -103,16 +105,11 @@ Here are real postmortems to draw from:
 {style_guide}
 
 Write the full newsletter draft now. Start with a punchy hook (1-2 lines max).
-Do not write a subject line or title separately — weave it into the hook.
+Do not write a subject line or title separately -- weave it into the hook.
 End the newsletter with: "--- Draft generated {datetime.now().strftime('%Y-%m-%d')} | Review before posting ---"
 """
 
-    message = client.messages.create(
-        model="claude-opus-4-6",
-        max_tokens=2000,
-        messages=[{"role": "user", "content": prompt}]
-    )
-    return message.content[0].text
+    return call_gemini(model, prompt)
 
 
 def get_next_issue_number() -> int:
@@ -149,31 +146,32 @@ platform: LinkedIn Newsletter
 
 
 def main():
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
-        print("ERROR: ANTHROPIC_API_KEY environment variable not set")
+        print("ERROR: GEMINI_API_KEY environment variable not set")
         sys.exit(1)
 
     topic_override = sys.argv[1] if len(sys.argv) > 1 else None
 
-    client = anthropic.Anthropic(api_key=api_key)
+    genai.configure(api_key=api_key)
+    model = genai.GenerativeModel(MODEL)
 
     print("Loading topics...")
     topics = load_topics()
 
     print("Selecting topic...")
     topic = pick_topic(topics, override=topic_override)
-    print(f"  -> Topic: {topic['title']} — {topic['angle']}")
+    print(f"  -> Topic: {topic['title']} -- {topic['angle']}")
 
     issue_number = get_next_issue_number()
     print(f"  -> Issue #{issue_number}")
 
     print("Researching recent postmortems...")
-    postmortems = research_recent_postmortems(client, topic)
+    postmortems = research_recent_postmortems(model, topic)
     print(f"  -> Found postmortem research ({len(postmortems)} chars)")
 
     print("Generating newsletter draft...")
-    draft = generate_newsletter(client, topic, postmortems, issue_number)
+    draft = generate_newsletter(model, topic, postmortems, issue_number)
     print(f"  -> Draft generated ({len(draft)} chars)")
 
     filepath = save_draft(draft, topic, issue_number)

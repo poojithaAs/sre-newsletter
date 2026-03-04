@@ -46,11 +46,11 @@ jobs:
           cache: "pip"
 
       - name: Install dependencies
-        run: pip install anthropic
+        run: pip install google-generativeai
 
       - name: Generate newsletter draft
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           TOPIC="${{ github.event.inputs.topic_id }}"
           if [ -n "$TOPIC" ]; then
@@ -64,7 +64,7 @@ jobs:
         run: |
           DRAFT=$(ls drafts/issue-*.md 2>/dev/null | sort | tail -1)
           if [ -z "$DRAFT" ]; then
-            echo "No draft found — something went wrong"
+            echo "No draft found -- something went wrong"
             exit 1
           fi
           echo "draft_file=$DRAFT" >> $GITHUB_OUTPUT
@@ -98,7 +98,7 @@ jobs:
             3. Copy content to LinkedIn Newsletter
             4. Post manually on LinkedIn
 
-            > Auto-generated on ${{ github.run_id }} — scheduled run
+            > Auto-generated on ${{ github.run_id }} -- scheduled run
           labels: |
             newsletter-draft
             needs-review
