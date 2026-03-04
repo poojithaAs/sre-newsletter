@@ -1,0 +1,40 @@
+{
+  "rotation": [
+    {
+      "id": "observability",
+      "title": "Observability",
+      "angle": "When your monitors go blind during the outage",
+      "keywords": ["monitoring", "alerting", "tracing", "metrics", "OpenTelemetry", "four golden signals"]
+    },
+    {
+      "id": "aiops",
+      "title": "AIOps",
+      "angle": "AI that's supposed to fix incidents... but breaks things faster",
+      "keywords": ["AIOps", "automated remediation", "anomaly detection", "alert fatigue", "ML for ops"]
+    },
+    {
+      "id": "mlops",
+      "title": "MLOps",
+      "angle": "Shipping ML models to production without crying",
+      "keywords": ["MLOps", "model drift", "feature store", "data pipeline", "model monitoring"]
+    },
+    {
+      "id": "llmops",
+      "title": "LLMOps",
+      "angle": "Running LLMs in production - the stuff no one warns you about",
+      "keywords": ["LLMOps", "prompt drift", "LLM latency", "token costs", "hallucination monitoring", "RAG reliability"]
+    },
+    {
+      "id": "sre_culture",
+      "title": "SRE Culture & On-Call",
+      "angle": "Why your on-call rotation is burning people out",
+      "keywords": ["on-call", "runbooks", "blameless postmortems", "error budget", "toil reduction"]
+    },
+    {
+      "id": "chaos_engineering",
+      "title": "Chaos Engineering",
+      "angle": "Breaking things on purpose so they don't break at 3am",
+      "keywords": ["chaos engineering", "fault injection", "game days", "resilience testing", "failure modes"]
+    }
+  ]
+}
